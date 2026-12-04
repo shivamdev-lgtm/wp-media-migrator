@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WP Media Migrator</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="../icons/icon32.png" alt="" width="20" height="20">
+      <span>Media Migrator</span>
+    </div>
+    <div id="ctx" class="ctx" aria-live="polite">—</div>
+  </header>
+
+  <main>
+    <section class="card setup">
+      <label class="field-label" for="source">Source site <span class="muted">(preprod / local)</span></label>
+      <input id="source" type="url" list="recent" autocomplete="off" spellcheck="false"
+             placeholder="https://preprod.example.com">
+      <datalist id="recent"></datalist>
+      <p id="sourceHint" class="hint">Anything on this page that still points at this site gets listed.</p>
+
+      <label class="check link-opt"><input type="checkbox" id="optLinks" checked>
+        <span>Also update page links (buttons, CTAs, menus in blocks) to:</span></label>
+      <input id="linkTarget" class="target-input" type="url" autocomplete="off" spellcheck="false"
+             placeholder="https://this-site.com">
+
+      <div class="actions">
+        <button id="scanBtn" class="btn primary" type="button">Scan page</button>
+        <button id="migrateBtn" class="btn" type="button" disabled title="Open a post in the block editor to migrate">Migrate…</button>
+      </div>
+
+      <details id="opts" class="opts">
+        <summary>Migration options</summary>
+        <label class="check"><input type="checkbox" id="optReuse" checked>
+          <span>Reuse a file when it's already in this site's media library</span></label>
+        <label class="check"><input type="checkbox" id="optMeta" checked>
+          <span>Copy title, alt text and caption from the source site</span></label>
+        <label class="check"><input type="checkbox" id="optAttach" checked>
+          <span>Attach new uploads to this post</span></label>
+      </details>
+    </section>
+
+    <div id="status" class="status" role="status" hidden></div>
+
+    <section id="results" class="results" aria-live="polite"></section>
+  </main>
+
+  <script src="../lib/core.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+name: Release
+
+# Push a tag like v1.0.1 (matching "version" in manifest.json) to publish a release
+# with an installable extension zip attached.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release (e.g. v1.0.0). Created from the selected branch if it does not exist.'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check tag matches manifest version
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="$(node -p "require('./manifest.json').version")"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match manifest.json version $VERSION. Bump the version in manifest.json (and package.json) first."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "zip=wp-media-migrator-$TAG.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Package extension
+        run: |
+          mkdir -p dist
+          # Only what Chrome needs; manifest.json at the zip root.
+          zip -r -X "dist/${{ steps.meta.outputs.zip }}" \
+            manifest.json background.js lib injected sidepanel icons \
+            -x '*.DS_Store'
+          unzip -l "dist/${{ steps.meta.outputs.zip }}"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          ## Install
+
+          1. Download **${{ steps.meta.outputs.zip }}** below and unzip it.
+          2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+          3. Click **Load unpacked** and select the unzipped folder.
+          4. Pin **WP Media Migrator**; clicking its icon opens the side panel.
+
+          **Updating:** unzip the new version over the same folder, then click the reload icon on the extension's card in `chrome://extensions`. Settings and the "already migrated" map are kept.
+          NOTES
+          gh release create "${{ steps.meta.outputs.tag }}" "dist/${{ steps.meta.outputs.zip }}" \
+            --title "WP Media Migrator ${{ steps.meta.outputs.tag }}" \
+            --notes-file notes.md \
+            --generate-notes \
+            --target "${{ github.sha }}"
